@@ -9,7 +9,7 @@ def get_llm():
     if not os.getenv("GOOGLE_API_KEY"):
         raise ValueError("GOOGLE_API_KEY is not set")
     return ChatGoogleGenerativeAI(
-        model="gemini-3.8-flash",
+        model="gemini-3.5-flash",
         temperature=0
     )
 
