@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from parsers import get_event_chain, get_society_chain, event_parser, society_parser
+from parsers import DomainValidationError, get_event_chain, get_society_chain
 
 app = FastAPI(title="DTU Hub AI Parser", version="1.0.0")
 
@@ -26,33 +26,25 @@ def root():
     return {"status": "DTU Hub AI Service running"}
 
 
-@app.post("/parse/event")
-async def parse_event(req: ParseRequest):
-    if not req.text.strip():
+def _parse_domain_text(text: str, chain):
+    if not text.strip():
         raise HTTPException(status_code=400, detail="Text cannot be empty")
     try:
-        result = get_event_chain().invoke({
-            "text": req.text,
-            "format_instructions": event_parser.get_format_instructions(),
-        })
+        result = chain.invoke({"text": text})
         return result.model_dump()
+    except DomainValidationError as e:
+        raise HTTPException(status_code=422, detail=f"Invalid data: {e}")
     except RuntimeError as e:
         raise HTTPException(status_code=503, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/parse/event")
+async def parse_event(req: ParseRequest):
+    return _parse_domain_text(req.text, get_event_chain())
 
 
 @app.post("/parse/society")
 async def parse_society(req: ParseRequest):
-    if not req.text.strip():
-        raise HTTPException(status_code=400, detail="Text cannot be empty")
-    try:
-        result = get_society_chain().invoke({
-            "text": req.text,
-            "format_instructions": society_parser.get_format_instructions(),
-        })
-        return result.model_dump()
-    except RuntimeError as e:
-        raise HTTPException(status_code=503, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    return _parse_domain_text(req.text, get_society_chain())

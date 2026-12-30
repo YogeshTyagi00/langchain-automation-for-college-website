@@ -3,6 +3,32 @@ from typing import Optional
 from enum import Enum
 
 
+# ── Domain Validation ──────────────────────────────────────────────────────
+
+class DomainClassification(str, Enum):
+    valid_event       = "valid_event"
+    valid_society     = "valid_society"
+    greeting_or_chat  = "greeting_or_chat"
+    off_topic         = "off_topic"
+    insufficient_info = "insufficient_info"
+
+
+class DomainValidationResult(BaseModel):
+    reasoning: str = Field(
+        description=(
+            "Objective 1-2 sentence assessment of what the input actually is and "
+            "whether it provides concrete details of a specific college event or society."
+        )
+    )
+    classification: DomainClassification = Field(
+        description="Strict category classifying the input text."
+    )
+    rejection_reason: Optional[str] = Field(
+        None,
+        description="Clear, concise explanation when the input is invalid for the target domain; null when valid.",
+    )
+
+
 # ── Event ──────────────────────────────────────────────────────────────────
 
 class EventCategory(str, Enum):
